@@ -5,6 +5,8 @@ export default defineConfig({
   worker: {
     name: 'blog',
     compatibilityDate: '2026-12-08',
+    workersDev: false,
+    previewUrls: false,
     entrypoint,
     env: {
       // Declare bindings here with `import { bindings, defineConfig } from 'cf/config'`.
