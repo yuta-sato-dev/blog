@@ -1,6 +1,6 @@
 # ブログのアーキテクチャ
 
-`yuta-sato-dev.com` で公開する個人ブログの設計。2026-12-16 に確定。
+`yuta-sato-dev.com` で公開する個人ブログの設計。2026-12-16 に確定し、同日、CLI を `cf` に、デプロイを GitHub Actions に変更した。
 
 ## 方針
 
@@ -62,6 +62,8 @@ flowchart TB
 |---|---|
 | 実行環境 | Cloudflare Workers（Paid、月 5 ドル）。Free は 1 リクエストあたり CPU 10ms までで、Shiki や OGP 生成に足りないため |
 | 言語・フレームワーク | TypeScript、Hono、JSX（サーバー側でレンダリング） |
+| CLI・設定 | Cloudflare の `cf` CLI（ベータ）。設定は `cloudflare.config.ts` に書き、wrangler の設定ファイルは置かない。ビルドは Vite（`@cloudflare/vite-plugin`） |
+| Node の版 | `mise.toml` で指定する。CI でも `jdx/mise-action` で同じ版を使う |
 | 記事データ | D1。本文（Markdown）、タイトル、スラッグ、タグ、状態、日時を保存 |
 | 画像 | R2。Worker 経由で `/images/...` から配信 |
 | ドメイン | `yuta-sato-dev.com`。Cloudflare Registrar で取得 |
@@ -83,7 +85,7 @@ flowchart TB
 |---|---|
 | ログイン | Cloudflare Access で `/admin` と管理用 API を保護する。許可するのは自分のアカウントだけ |
 | 多重防御 | Worker 自身も `Cf-Access-Jwt-Assertion` を検証する（iss、aud、exp、nbf。鍵は certs エンドポイントから取得） |
-| 余計な入口 | `workers_dev = false`、`preview_urls = false` にする |
+| 余計な入口 | `cloudflare.config.ts` の `worker` で `workersDev: false`、`previewUrls: false` にする |
 | 手元の開発 | ローカルではログインを省略できる。本番では省略できない作りにする |
 | Basic 認証 | 使わない |
 
@@ -115,9 +117,12 @@ frontend-design スキルで自分用に作る。日本語フォントの方針�
 
 | 項目 | 決定 |
 |---|---|
-| デプロイ | Workers Builds。`main` に push すると、テスト、D1 のマイグレーション、デプロイの順に実行する |
-| マイグレーション | デプロイの前に適用する。適用前に D1 Time Travel の復元地点を控えておく |
-| CI | GitHub Actions で、プルリクエストと `main` への push のたびに型チェック、Biome、Vitest を実行する。ブランチ保護は付けない |
+| CI とデプロイ | GitHub Actions の 1 つのワークフローにまとめる。Workers Builds は使わない（`cf` のプロジェクトに対応しているか公式ドキュメントに記載がないため） |
+| プルリクエスト | 型チェック、Biome、Vitest、`npx cf build`、`npx cf deploy --prebuilt --dry-run`（公開せずに確認だけ） |
+| `main` への push | 上と同じチェックの後、D1 のマイグレーション、`npx cf deploy --prebuilt` の順に実行する。どれかが失敗したら公開しない |
+| マイグレーション | デプロイの前に `cf d1 migrations apply` で適用する。適用前に D1 Time Travel の復元地点を控えておく。マイグレーションファイルを作る方法は、ステップ 3 で確認する |
+| 秘密情報 | Cloudflare の API トークンとアカウント ID を GitHub の Secrets に登録する |
+| ブランチ保護 | 付けない |
 | テスト | Vitest と `@cloudflare/vitest-pool-workers`。記事の保存・公開、キャッシュの削除、管理画面の保護などの主要な動きを確かめる |
 | 依存関係の更新 | Dependabot が月 1 回まとめてプルリクエストを出す |
 | バックアップ | 週 1 回、全記事の Markdown を R2 と GitHub の非公開リポジトリ（`blog-content`）に書き出す。画像は R2 のみ |
