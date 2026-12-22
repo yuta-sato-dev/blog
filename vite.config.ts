@@ -1,8 +1,9 @@
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { defineConfig } from 'vite'
+import { renderVersion } from './scripts/render-version.ts'
 
 export default defineConfig({
-  plugins: [cloudflare()],
+  plugins: [cloudflare(), renderVersion()],
   build: {
     minify: true,
     // CSP で data: のフォントを許していないので、CSS に埋め込ませない
@@ -14,6 +15,7 @@ export default defineConfig({
         rolldownOptions: {
           input: {
             editor: 'src/client/editor.ts',
+            list: 'src/client/list.ts',
             post: 'src/client/post.ts',
             fonts: 'src/client/fonts.css',
           },

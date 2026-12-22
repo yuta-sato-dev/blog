@@ -38,10 +38,7 @@ jobs:
 
       - name: デプロイ
         if: github.event_name == 'push'
-        run: |
-          jq -n '{GITHUB_TOKEN: env.BACKUP_TOKEN}' > "$RUNNER_TEMP/secrets.json"
-          npx cf deploy --prebuilt --secrets-file "$RUNNER_TEMP/secrets.json"
+        run: npx cf deploy --prebuilt
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}

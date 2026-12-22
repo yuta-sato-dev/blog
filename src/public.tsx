@@ -1,17 +1,15 @@
 import { type Context, Hono } from 'hono'
 import { cacheAtEdge, LIST_TAG, postTag, topicTag } from './cache'
 import { feedXml, sitemapXml } from './feeds'
-import { excerpt, firstParagraph, renderMarkdown } from './markdown'
 import {
   getOlder,
-  getPost,
   listFeed,
   listPublished,
   listSitemap,
   listTags,
   lookupSlug,
 } from './posts'
-import { postPath, SITE, tagPath } from './site'
+import { SITE, shorten, tagPath } from './site'
 import { MessagePage, PostList, PostPage, TagsPage } from './views/public'
 
 const app = new Hono<{ Bindings: Env }>()
@@ -29,9 +27,6 @@ app.get('/', async (c) => {
   if (!page) return c.notFound()
   const { posts, hasNext } = await listPublished(c.env.DB, { page })
   if (posts.length === 0 && page > 1) return c.notFound()
-  // 最新の記事だけは書き出しも見せる
-  const latest =
-    page === 1 && posts[0] && (await getPost(c.env.DB, posts[0].id))
   cacheAtEdge(c, [LIST_TAG])
   return c.html(
     <PostList
@@ -39,7 +34,8 @@ app.get('/', async (c) => {
       page={page}
       hasNext={hasNext}
       path="/"
-      lead={latest ? firstParagraph(latest.body) : undefined}
+      // 最新の記事だけは書き出しも見せる
+      lead={page === 1 ? posts[0]?.lead : undefined}
     />,
   )
 })
@@ -47,11 +43,6 @@ app.get('/', async (c) => {
 app.get('/posts/:slug', async (c) => {
   const found = await lookupSlug(c.env.DB, c.req.param('slug'))
   if (found.type === 'missing') return c.notFound()
-  if (found.type === 'moved') {
-    // 行き先がまた変わることもあるので、転送はブラウザに覚えさせない
-    c.header('Cache-Control', 'no-store')
-    return c.redirect(postPath(found.slug), 301)
-  }
   if (found.type === 'gone') {
     c.header('Cache-Control', 'no-store')
     return c.html(
@@ -60,7 +51,6 @@ app.get('/posts/:slug', async (c) => {
     )
   }
   const { post } = found
-  const { ogpHash } = await import('./ogp')
   const older = await getOlder(c.env.DB, post)
   // ひとつ前の記事の題名や URL が変わったら、このページも作り直す
   cacheAtEdge(
@@ -71,9 +61,7 @@ app.get('/posts/:slug', async (c) => {
     <PostPage
       post={post}
       older={older}
-      html={renderMarkdown(post.body)}
-      description={excerpt(post.body)}
-      image={`/ogp/${post.id}/${await ogpHash(post.title)}.png`}
+      description={shorten(post.summary, 120)}
     />,
   )
 })
@@ -133,7 +121,7 @@ app.get('/favicon.svg', (c) =>
   ),
 )
 
-// R2 にはバックアップ（下書きを含む）もあるので、images/ の決まった名前だけを読む
+// R2 にはほかの種類のファイルも置くので、images/ の決まった名前だけを読む
 app.get('/images/:name{[0-9a-f-]+-\\d+x\\d+\\.(?:webp|jpg)}', async (c) => {
   const object = await c.env.BUCKET.get(`images/${c.req.param('name')}`)
   if (!object) return c.notFound()
@@ -145,23 +133,15 @@ app.get('/images/:name{[0-9a-f-]+-\\d+x\\d+\\.(?:webp|jpg)}', async (c) => {
   })
 })
 
-app.get('/ogp/:id{\\d+}/:file{[0-9a-f]{16}\\.png}', async (c) => {
-  const { id, file } = c.req.param()
-  const key = `ogp/${id}/${file}`
-  const headers = { 'Content-Type': 'image/png', 'Cache-Control': IMMUTABLE }
-  const saved = await c.env.BUCKET.get(key)
-  if (saved) return c.body(saved.body, 200, headers)
-
-  // 今のタイトルと合う URL のときだけ生成する
-  const post = await getPost(c.env.DB, Number(id))
-  if (post?.status !== 'published') return c.notFound()
-  const { ogpHash, renderOgp } = await import('./ogp')
-  if (file !== `${await ogpHash(post.title)}.png`) return c.notFound()
-  const png = new Uint8Array(await renderOgp(post.title))
-  await c.env.BUCKET.put(key, png, {
-    httpMetadata: { contentType: 'image/png' },
+// 管理画面が公開するときに作って置いた画像
+app.get('/ogp/:name{[0-9a-f]{16}\\.png}', async (c) => {
+  const object = await c.env.BUCKET.get(`ogp/${c.req.param('name')}`)
+  if (!object) return c.notFound()
+  return c.body(object.body, 200, {
+    'Content-Type': 'image/png',
+    'Cache-Control': IMMUTABLE,
+    ETag: object.httpEtag,
   })
-  return c.body(png, 200, headers)
 })
 
 export default app

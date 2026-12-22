@@ -8,12 +8,11 @@
     "typecheck": "cf workers types && tsc && tsc -p src/client",
     "check": "biome check .",
     "format": "biome check --write .",
-    "test": "vitest run",
+    "test": "vitest run && node --test scripts/*.test.ts",
     "migrate": "node scripts/migrate.ts --local",
     "migrate:production": "node scripts/migrate.ts"
   },
   "dependencies": {
-    "@resvg/resvg-wasm": "^2.6.2",
     "hono": "^5.0.0",
     "markdown-it": "^15.2.0",
     "shiki": "^4.8.2",

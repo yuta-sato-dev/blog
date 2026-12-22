@@ -2,6 +2,7 @@ import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 import { cache, env } from 'cloudflare:workers'
 import { sign } from 'hono/jwt'
 import { vi } from 'vitest'
+import { excerpt, firstParagraph, renderMarkdown } from '../src/client/markdown'
 import worker from '../src/index'
 
 const ORIGIN = 'https://yuta-sato-dev.com'
@@ -85,18 +86,26 @@ export async function admin(
   })
 }
 
-export const input = (over: Record<string, unknown> = {}) => ({
-  title: '最初の記事',
-  slug: 'first',
-  tags: ['Hono', '日本語'],
-  body: '# 見出し\n\n本文です。',
-  status: 'published',
-  ...over,
-})
+/** 管理画面と同じように、本文から表示用の内容を作って送る */
+export const input = (over: Record<string, unknown> = {}) => {
+  const body = String(over.body ?? '# 見出し\n\n本文です。')
+  return {
+    title: '最初の記事',
+    tags: ['Hono', '日本語'],
+    body,
+    status: 'published',
+    html: renderMarkdown(body),
+    summary: excerpt(body, 300),
+    lead: firstParagraph(body),
+    ogp: '0123456789abcdef.png',
+    version: 'v1',
+    ...over,
+  }
+}
 
 export type Saved = {
   id: number
-  slug: string
+  slug: string | null
   status: string
   updatedAt: string
   purged: boolean

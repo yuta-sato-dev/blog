@@ -5,9 +5,8 @@ import { AdminLayout, Heading, Prose } from './layout'
 import { ArticleHeading } from './public'
 
 // 開発中は Vite が TypeScript のまま配信し、ビルド後は決まった名前のファイルになる
-const editorScript = import.meta.env.DEV
-  ? '/src/client/editor.ts'
-  : '/assets/editor.js'
+const script = (name: string) =>
+  import.meta.env.DEV ? `/src/client/${name}.ts` : `/assets/${name}.js`
 
 export const AdminList = ({ posts }: { posts: PostSummary[] }) => (
   <AdminLayout title="記事の管理" styles={styles}>
@@ -43,6 +42,7 @@ export const AdminList = ({ posts }: { posts: PostSummary[] }) => (
         </ul>
       )}
     </main>
+    <script type="module" src={script('list')} />
   </AdminLayout>
 )
 
@@ -59,7 +59,7 @@ export const Editor = ({ post }: { post: Post | null }) => (
       id="editor"
       data-id={post?.id}
       data-status={post?.status ?? 'draft'}
-      data-slug={post?.slug}
+      data-slug={post?.slug ?? undefined}
       data-tags={JSON.stringify(post?.tags ?? [])}
       data-updated-at={post?.updated_at}
       autocomplete="off"
@@ -145,7 +145,7 @@ export const Editor = ({ post }: { post: Post | null }) => (
           class="button"
           id="view"
           href={
-            post?.status === 'published'
+            post?.status === 'published' && post.slug
               ? postPath(post.slug)
               : `/admin/preview/${post?.id}`
           }
@@ -175,11 +175,11 @@ export const Editor = ({ post }: { post: Post | null }) => (
         </div>
       </div>
     </form>
-    <script type="module" src={editorScript} />
+    <script type="module" src={script('editor')} />
   </AdminLayout>
 )
 
-export const PreviewPage = ({ post, html }: { post: Post; html: string }) => (
+export const PreviewPage = ({ post }: { post: Post }) => (
   <AdminLayout title={post.title}>
     <header class="site-header">
       <div class="wrap">
@@ -191,7 +191,7 @@ export const PreviewPage = ({ post, html }: { post: Post; html: string }) => (
         <ArticleHeading post={post} />
       </Heading>
       <div class="wrap page">
-        <Prose html={html} />
+        <Prose html={post.html} />
       </div>
     </main>
   </AdminLayout>

@@ -1,5 +1,4 @@
-import { excerpt } from './markdown'
-import type { PublishedPost } from './posts'
+import type { FeedItem } from './posts'
 import { postPath, SITE } from './site'
 
 // XML 1.0 で使えない制御文字を除いてからエスケープする
@@ -9,7 +8,7 @@ const xml = (s: string) =>
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
     .replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)
 
-export const feedXml = (posts: PublishedPost[]) =>
+export const feedXml = (posts: FeedItem[]) =>
   `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
@@ -26,7 +25,7 @@ ${posts
 <guid isPermaLink="false">${SITE.url}/#post-${p.id}</guid>
 <pubDate>${new Date(p.published_at).toUTCString()}</pubDate>
 ${p.tags.map((t) => `<category>${xml(t)}</category>`).join('')}
-<description>${xml(excerpt(p.body, 300))}</description>
+<description>${xml(p.summary)}</description>
 </item>`,
   )
   .join('\n')}

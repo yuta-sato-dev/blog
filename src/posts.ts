@@ -1,11 +1,11 @@
 import * as z from 'zod'
+import type { Rendered, Status } from './rendered'
 import { jstDate } from './site'
 
-export type Status = 'draft' | 'published'
-
-export type Post = {
+export type Post = Rendered & {
   id: number
-  slug: string
+  /** 最初に公開するまでは決まらない */
+  slug: string | null
   title: string
   body: string
   tags: string[]
@@ -14,39 +14,57 @@ export type Post = {
   created_at: string
   updated_at: string
 }
-export type PublishedPost = Post & { published_at: string }
-export type PostSummary = Omit<Post, 'body'>
-export type PublishedSummary = Omit<PublishedPost, 'body'>
+type Published = { slug: string; published_at: string }
+export type PublishedPost = Post & Published
+export type PostSummary = Omit<
+  Post,
+  'body' | 'html' | 'summary' | 'ogp' | 'version'
+>
+export type PublishedSummary = PostSummary & Published
 
-export const postInput = z.object({
-  title: z.string().trim().min(1, 'タイトルを入力してください').max(200),
-  slug: z
-    .string()
-    .trim()
-    .max(100)
-    .regex(
-      /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/,
-      'スラッグは英小文字・数字・ハイフンで入力してください',
-    ),
-  tags: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .max(50)
-        // . と .. は URL のパスとして消えてしまう
-        .regex(/^(?!\.{1,2}$)[^/\\,]+$/, 'タグに / \\ , は使えません'),
-    )
-    .max(10, 'タグは 10 個までです')
-    .transform((tags) => [...new Set(tags)]),
-  body: z.string().max(500_000),
-  status: z.enum(['draft', 'published']),
+export const OGP_NAME = /^[0-9a-f]{16}\.png$/
+
+const rendered = z.object({
+  html: z.string(),
+  summary: z.string().max(400),
+  lead: z.string().max(200),
+  ogp: z.string().regex(OGP_NAME).nullable(),
+  version: z.string().min(1).max(64),
 })
+
+const bytes = (text: string) => new TextEncoder().encode(text).length
+// D1 の 1 行は 2MB まで
+const fits = ({ body = '', html }: { body?: string; html: string }) =>
+  bytes(body) + bytes(html) < 1_900_000
+const TOO_LONG = '記事が長すぎます。2 つに分けてください'
+
+export const postInput = rendered
+  .extend({
+    title: z.string().trim().min(1, 'タイトルを入力してください').max(200),
+    tags: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(50)
+          // . と .. は URL のパスとして消えてしまう
+          .regex(/^(?!\.{1,2}$)[^/\\,]+$/, 'タグに / \\ , は使えません'),
+      )
+      .max(10, 'タグは 10 個までです')
+      .transform((tags) => [...new Set(tags)]),
+    body: z.string(),
+    status: z.enum(['draft', 'published']),
+  })
+  .refine(fits, TOO_LONG)
 export type PostInput = z.infer<typeof postInput>
 
+export const renderedInput = rendered
+  .extend({ expectedUpdatedAt: z.string() })
+  .refine(fits, TOO_LONG)
+
 const SUMMARY =
-  'id, slug, title, tags, status, published_at, created_at, updated_at'
+  'id, slug, title, tags, status, lead, published_at, created_at, updated_at'
 
 type Row<T> = Omit<T, 'tags'> & { tags: string }
 const parse = <T extends { tags: string[] }>(row: Row<T>): T =>
@@ -74,14 +92,16 @@ export async function listPublished(
   }
 }
 
+export type FeedItem = PublishedSummary & { summary: string }
+
 export async function listFeed(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT * FROM posts WHERE status = 'published'
+      `SELECT ${SUMMARY}, summary FROM posts WHERE status = 'published'
        ORDER BY published_at DESC, id DESC LIMIT 20`,
     )
-    .all<Row<PublishedPost>>()
-  return results.map(parse<PublishedPost>)
+    .all<Row<FeedItem>>()
+  return results.map(parse<FeedItem>)
 }
 
 export async function listSitemap(db: D1Database) {
@@ -111,11 +131,21 @@ export async function listAll(db: D1Database) {
   return results.map(parse<PostSummary>)
 }
 
-export async function listForBackup(db: D1Database) {
-  const { results } = await db
-    .prepare('SELECT * FROM posts ORDER BY id')
-    .all<Row<Post>>()
-  return results.map(parse<Post>)
+/** 変換の版が古い記事を、ID の順に 1 件ずつ返す */
+export async function getStale(db: D1Database, version: string, after: number) {
+  return db
+    .prepare(
+      `SELECT id, title, body, status, updated_at AS updatedAt FROM posts
+       WHERE version <> ? AND id > ? ORDER BY id LIMIT 1`,
+    )
+    .bind(version, after)
+    .first<{
+      id: number
+      title: string
+      body: string
+      status: Status
+      updatedAt: string
+    }>()
 }
 
 export async function getPost(db: D1Database, id: number) {
@@ -154,7 +184,6 @@ export async function getNewerId(db: D1Database, post: Post) {
 
 export type Lookup =
   | { type: 'found'; post: PublishedPost }
-  | { type: 'moved'; slug: string }
   | { type: 'gone' }
   | { type: 'missing' }
 
@@ -167,67 +196,84 @@ export async function lookupSlug(
     .bind(slug)
     .first<Row<PublishedPost>>()
   if (row) return { type: 'found', post: parse<PublishedPost>(row) }
-
-  const old = await db
-    .prepare(
-      `SELECT o.post_id, p.slug, p.status FROM old_slugs o
-       LEFT JOIN posts p ON p.id = o.post_id WHERE o.slug = ?`,
-    )
+  const gone = await db
+    .prepare('SELECT 1 FROM gone_slugs WHERE slug = ?')
     .bind(slug)
-    .first<{
-      post_id: number | null
-      slug: string | null
-      status: Status | null
-    }>()
-  if (!old) return { type: 'missing' }
-  if (old.post_id === null) return { type: 'gone' }
-  return old.slug && old.status === 'published'
-    ? { type: 'moved', slug: old.slug }
-    : { type: 'missing' }
+    .first()
+  return { type: gone ? 'gone' : 'missing' }
 }
 
-const isSlugTaken = (e: unknown) =>
-  e instanceof Error && /UNIQUE constraint failed: posts\.slug/.test(e.message)
+/** 公開した日の日付。同じ日の 2 本目からは -2, -3 … を付け、削除した記事の番号も飛ばす */
+async function nextSlug(db: D1Database, now: string) {
+  const date = jstDate(now)
+  const { results } = await db
+    .prepare(
+      `SELECT slug FROM posts WHERE slug = ?1 OR slug GLOB ?1 || '-*'
+       UNION ALL
+       SELECT slug FROM gone_slugs WHERE slug = ?1 OR slug GLOB ?1 || '-*'`,
+    )
+    .bind(date)
+    .all<{ slug: string }>()
+  if (results.length === 0) return date
+  const used = results.map(({ slug }) => Number(slug.slice(11)) || 1)
+  return `${date}-${Math.max(...used) + 1}`
+}
+
+/** 同時に公開して URL が重なったら、番号を取り直す */
+async function retryOnSameSlug<T>(work: () => Promise<T>): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await work()
+    } catch (e) {
+      const taken =
+        e instanceof Error &&
+        /UNIQUE constraint failed: posts\.slug/.test(e.message)
+      if (!taken || n >= 5) throw e
+    }
+  }
+}
 
 export type SaveResult =
   | { ok: true; post: Post; before: Post | null }
-  | { ok: false; reason: 'slug_taken' | 'not_found' }
+  | { ok: false; reason: 'not_found' }
   | { ok: false; reason: 'conflict'; current: Post }
+
+const values = (input: PostInput) => [
+  input.title,
+  input.body,
+  JSON.stringify(input.tags),
+  input.status,
+  input.html,
+  input.summary,
+  input.lead,
+  input.ogp,
+  input.version,
+]
 
 export async function createPost(
   db: D1Database,
   input: PostInput,
 ): Promise<SaveResult> {
   const now = new Date().toISOString()
-  const base = input.slug || jstDate(now)
-  // スラッグが未入力なら日付にし、同じ日の 2 本目からは -2, -3 … を付ける
-  for (let n = 1; ; n++) {
-    const slug = n === 1 ? base : `${base}-${n}`
-    try {
-      const [inserted] = await db.batch<Row<Post>>([
-        db
-          .prepare(
-            `INSERT INTO posts (slug, title, body, tags, status, published_at, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-          )
-          .bind(
-            slug,
-            input.title,
-            input.body,
-            JSON.stringify(input.tags),
-            input.status,
-            input.status === 'published' ? now : null,
-            now,
-            now,
-          ),
-        db.prepare('DELETE FROM old_slugs WHERE slug = ?').bind(slug),
-      ])
-      return { ok: true, post: parse<Post>(inserted.results[0]), before: null }
-    } catch (e) {
-      if (!isSlugTaken(e)) throw e
-      if (input.slug || n >= 50) return { ok: false, reason: 'slug_taken' }
-    }
-  }
+  const published = input.status === 'published'
+  const row = await retryOnSameSlug(async () =>
+    db
+      .prepare(
+        `INSERT INTO posts (title, body, tags, status, html, summary, lead, ogp, version,
+           slug, published_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+      )
+      .bind(
+        ...values(input),
+        published ? await nextSlug(db, now) : null,
+        published ? now : null,
+        now,
+        now,
+      )
+      .first<Row<Post>>(),
+  )
+  if (!row) throw new Error('記事を保存できませんでした')
+  return { ok: true, post: parse<Post>(row), before: null }
 }
 
 /** expected（編集を始めたときの updated_at）が今と違えば、何も書き換えずに conflict を返す。 */
@@ -246,62 +292,58 @@ export async function updatePost(
   const now = new Date(
     Math.max(Date.now(), Date.parse(before.updated_at) + 1),
   ).toISOString()
-  const slug = input.slug || before.slug
-  const saved = 'EXISTS (SELECT 1 FROM posts WHERE id = ? AND updated_at = ?)'
-  const statements = [
+  const published = input.status === 'published'
+  const row = await retryOnSameSlug(async () =>
     db
       .prepare(
-        `UPDATE posts SET slug = ?1, title = ?2, body = ?3, tags = ?4, status = ?5,
-           published_at = CASE WHEN ?5 = 'published' THEN COALESCE(published_at, ?6) ELSE published_at END,
-           updated_at = ?6
-         WHERE id = ?7 AND updated_at = ?8 RETURNING *`,
+        `UPDATE posts SET title = ?, body = ?, tags = ?, status = ?, html = ?, summary = ?,
+           lead = ?, ogp = ?, version = ?, slug = ?, published_at = ?, updated_at = ?
+         WHERE id = ? AND updated_at = ? RETURNING *`,
       )
       .bind(
-        slug,
-        input.title,
-        input.body,
-        JSON.stringify(input.tags),
-        input.status,
+        ...values(input),
+        // 一度決めた URL と公開日は変えない
+        before.slug ?? (published ? await nextSlug(db, now) : null),
+        before.published_at ?? (published ? now : null),
         now,
         id,
         expected,
-      ),
-    db
-      .prepare(`DELETE FROM old_slugs WHERE slug = ? AND ${saved}`)
-      .bind(slug, id, now),
-  ]
-  if (slug !== before.slug && before.published_at) {
-    statements.push(
-      db
-        .prepare(
-          `INSERT OR REPLACE INTO old_slugs (slug, post_id) SELECT ?, ? WHERE ${saved}`,
-        )
-        .bind(before.slug, id, id, now),
-    )
-  }
-  try {
-    const [updated] = await db.batch<Row<Post>>(statements)
-    const row = updated.results[0]
-    if (row) return { ok: true, post: parse<Post>(row), before }
-  } catch (e) {
-    if (isSlugTaken(e)) return { ok: false, reason: 'slug_taken' }
-    throw e
-  }
+      )
+      .first<Row<Post>>(),
+  )
+  if (row) return { ok: true, post: parse<Post>(row), before }
   const current = await getPost(db, id)
   return current
     ? { ok: false, reason: 'conflict', current }
     : { ok: false, reason: 'not_found' }
 }
 
-/** 一度でも公開した記事の URL は 410 になる。以前のスラッグも外部キーの SET NULL で 410 になる。 */
+/** 変換し直した内容だけを差し替える。更新日時は変えない。その間に保存されていたら何もしない */
+export async function updateRendered(
+  db: D1Database,
+  id: number,
+  { html, summary, lead, ogp, version }: Rendered,
+  expected: string,
+) {
+  const row = await db
+    .prepare(
+      `UPDATE posts SET html = ?, summary = ?, lead = ?, ogp = ?, version = ?
+       WHERE id = ? AND updated_at = ? RETURNING *`,
+    )
+    .bind(html, summary, lead, ogp, version, id, expected)
+    .first<Row<Post>>()
+  return row && parse<Post>(row)
+}
+
+/** 一度でも公開した記事の URL は 410 になる */
 export async function deletePost(db: D1Database, id: number) {
   const post = await getPost(db, id)
   if (!post) return null
   await db.batch([
     db
       .prepare(
-        `INSERT OR REPLACE INTO old_slugs (slug, post_id)
-         SELECT slug, NULL FROM posts WHERE id = ? AND published_at IS NOT NULL`,
+        `INSERT OR IGNORE INTO gone_slugs (slug)
+         SELECT slug FROM posts WHERE id = ? AND slug IS NOT NULL`,
       )
       .bind(id),
     db.prepare('DELETE FROM posts WHERE id = ?').bind(id),

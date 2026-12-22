@@ -1,6 +1,7 @@
 import { addCopyButtons } from './copy'
 import { shrink } from './image'
 import { imageWidth } from './image-width'
+import { loadMarkdown, refreshStale, render } from './render'
 import { tagInput } from './tags'
 
 const $ = <T extends HTMLElement>(selector: string) => {
@@ -31,8 +32,8 @@ type Content = { title: string; tags: string[]; body: string }
 let id = form.dataset.id
 let status = form.dataset.status as Status
 let updatedAt = form.dataset.updatedAt
-// URL はサーバーが最初の保存で決め、その後は変わらない
-let slug = form.dataset.slug
+// URL は最初に公開したときにサーバーが決め、その後は変わらない
+let slug: string | null = form.dataset.slug ?? null
 
 // ---- 画面の状態 ----
 
@@ -217,7 +218,7 @@ async function save(next: Status, force?: string): Promise<void> {
     isNew ? 'POST' : 'PUT',
     {
       ...sent,
-      slug: '',
+      ...(await render(sent, next)),
       status: next,
       expectedUpdatedAt: force ?? updatedAt,
     },
@@ -238,6 +239,7 @@ async function save(next: Status, force?: string): Promise<void> {
     if (isNew) history.replaceState(null, '', `/admin/posts/${id}`)
     refresh()
     message.value = doneText(before, status) + (result.purged ? '' : STALE)
+    refreshStale()
     return
   }
   if (result.error === 'conflict') {
@@ -302,19 +304,13 @@ async function select(index: number) {
   const panel = panels[1]
   panel.textContent = '変換しています…'
   try {
-    const res = await fetch('/admin/api/preview', {
-      method: 'POST',
-      redirect: 'error',
-      headers: { 'Content-Type': 'text/markdown' },
-      body: body.value,
-    })
-    if (!res.ok) throw new Error(String(res.status))
-    // サーバーは Markdown 中の HTML をエスケープして返す
-    panel.innerHTML = (await res.text()) || '本文はまだありません。'
+    const { renderMarkdown } = await loadMarkdown()
+    // Markdown の中の HTML はエスケープされる
+    panel.innerHTML = renderMarkdown(body.value) || '本文はまだありません。'
     addCopyButtons(panel)
   } catch {
     panel.textContent =
-      'プレビューを表示できませんでした。電波とログインの状態を確認してください。'
+      'プレビューを表示できませんでした。電波の状態を確認してから、もう一度開いてください。'
   }
 }
 tabs.forEach((tab, i) => {
@@ -388,3 +384,6 @@ body.addEventListener('drop', (e) => {
 
 refresh()
 offerRestore()
+// 先に読み込んでおき、電波が切れてもプレビューを出せるようにする
+loadMarkdown().catch(() => {})
+refreshStale()

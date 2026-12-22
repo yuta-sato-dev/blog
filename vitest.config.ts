@@ -10,11 +10,12 @@ export default defineConfig({
           TEST_MIGRATIONS: await readD1Migrations('./migrations'),
           ACCESS_TEAM_DOMAIN: 'https://team.example.com',
           ACCESS_AUD: 'test-aud',
-          BACKUP_REPO: 'owner/content',
-          GITHUB_TOKEN: 'test-token',
         },
       },
     })),
   ],
-  test: { setupFiles: ['./test/setup.ts'] },
+  test: {
+    include: ['test/*.test.ts'],
+    setupFiles: ['./test/setup.ts'],
+  },
 })

@@ -20,3 +20,11 @@ export const jstLabel = (iso: string) => {
 
 export const postPath = (slug: string) => `/posts/${slug}`
 export const tagPath = (tag: string) => `/tags/${encodeURIComponent(tag)}`
+
+/** 空白をまとめ、長ければ「…」で切る */
+export const shorten = (text: string, max: number) => {
+  const chars = [...text.replace(/\s+/g, ' ').trim()]
+  return chars.length > max
+    ? `${chars.slice(0, max - 1).join('')}…`
+    : chars.join('')
+}

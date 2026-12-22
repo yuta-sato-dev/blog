@@ -126,21 +126,17 @@ export const ArticleHeading = ({ post }: { post: Post }) => (
 export const PostPage = ({
   post,
   older,
-  html,
   description,
-  image,
 }: {
   post: PublishedPost
   older: PublishedSummary | null
-  html: string
   description: string
-  image: string
 }) => (
   <Layout
     title={post.title}
     description={description}
     path={postPath(post.slug)}
-    image={image}
+    image={post.ogp ? `/ogp/${post.ogp}` : undefined}
     article={{ publishedAt: post.published_at, updatedAt: post.updated_at }}
     heading={<ArticleHeading post={post} />}
     end={
@@ -168,7 +164,7 @@ export const PostPage = ({
       )
     }
   >
-    <Prose html={html} />
+    <Prose html={post.html} />
   </Layout>
 )
 

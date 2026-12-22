@@ -17,6 +17,7 @@ import tsx from 'shiki/langs/tsx.mjs'
 import typescript from 'shiki/langs/typescript.mjs'
 import yaml from 'shiki/langs/yaml.mjs'
 import theme from 'shiki/themes/github-dark-default.mjs'
+import { shorten } from '../site'
 
 let highlighter: ReturnType<typeof createHighlighterCoreSync> | undefined
 
@@ -156,15 +157,8 @@ export function firstParagraph(source: string) {
   return at < 0 ? '' : shorten(plain(tokens[at + 1]), 120)
 }
 
-const shorten = (text: string, max: number) => {
-  const chars = [...text.replace(/\s+/g, ' ').trim()]
-  return chars.length > max
-    ? `${chars.slice(0, max - 1).join('')}…`
-    : chars.join('')
-}
-
 /** 本文の書き出しを、一覧や検索結果向けの短い文にする */
-export function excerpt(source: string, max = 120) {
+export function excerpt(source: string, max: number) {
   const tokens = md.parse(source, {})
   const text = tokens
     .filter(
