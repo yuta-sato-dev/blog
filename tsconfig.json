@@ -10,15 +10,17 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "types": [],
-    "lib": [
-      "ESNext"
-    ],
+    "lib": ["ESNext"],
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx"
   },
   "include": [
     "src",
     "cloudflare.config.ts",
-    ".cloudflare/types"
-  ]
+    ".cloudflare/types",
+    "test",
+    "vitest.config.ts",
+    "scripts"
+  ],
+  "exclude": ["src/client"]
 }

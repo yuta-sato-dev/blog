@@ -1,0 +1,518 @@
+:root {
+  color-scheme: light dark;
+  /* アイコンの色から取った。セーターの水色、背景の温かい白、線の墨色 */
+  --ground: light-dark(#dfeaf4, #111923);
+  --paper: light-dark(#fefbf4, #1a2532);
+  --panel: light-dark(#c3d7ea, #2b435d);
+  --sheet: light-dark(#edf3f9, #243243);
+  --ink: light-dark(#2e2d2c, #e6ebf1);
+  --muted: light-dark(#4b5a69, #adbccb);
+  --rule: light-dark(#c5d3e0, #38495c);
+  --line: light-dark(#73869a, #74889d);
+  --link: light-dark(#1f5789, #9cc6ee);
+  --on-link: light-dark(#ffffff, #111923);
+  --red: light-dark(#b3123f, #ff93aa);
+  --code: light-dark(#1b2633, #0b1119);
+  --on-code: #e9eff5;
+  --wide: 66rem;
+  --measure: 46rem;
+  --body-font: "Hiragino Sans", "Noto Sans JP", "Yu Gothic Medium", sans-serif;
+  --title-font: "Zen Kaku Gothic New", var(--body-font);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--body-font);
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--title-font);
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: pretty;
+  word-break: auto-phrase;
+}
+
+.wrap {
+  width: min(100% - 3rem, var(--wide));
+  margin-inline: auto;
+}
+
+/* 水色の地に置く、本文の白い紙 */
+.paper {
+  width: min(100% - 3rem, var(--wide));
+  margin-inline: auto;
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.paper .wrap {
+  width: min(100% - 3rem, 57rem);
+}
+
+.site-header {
+  padding-block: 0.75rem;
+}
+
+.site-header .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 1.5rem;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.site-header a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.site-header .site-name {
+  font-family: var(--title-font);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.heading {
+  padding-block: 3rem 0;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: clamp(1.375rem, 1.15rem + 1vw, 1.75rem);
+}
+
+.heading p {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+/*
+ * アイコンの絵。明るい表示の --paper は絵の背景と同じ色にして、継ぎ目を見せない。
+ * 暗い表示では、背景を抜いて線を明るくした絵に替える。
+ * 机の線は絵の上から 77.6% にあり、文字はその線の上に載せる。
+ */
+.desk {
+  --art: 14rem;
+  --desk-line: calc(var(--art) * 340 / 460 * 0.776);
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+.paper {
+  overflow: hidden;
+}
+
+.desk::before {
+  position: absolute;
+  inset: calc(var(--desk-line) - 1px) calc(var(--art) - 1px) auto 0;
+  height: 2px;
+  background: currentColor;
+  content: "";
+}
+
+.desk picture {
+  display: contents;
+}
+
+.desk img {
+  flex: none;
+  width: var(--art);
+  height: auto;
+  align-self: flex-start;
+}
+
+.desk-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: var(--desk-line);
+  padding: 0 1rem 0.6rem max(1.5rem, calc((100% - 57rem) / 2));
+}
+
+.desk h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+}
+
+.desk p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.desk.end {
+  --art: 12rem;
+  margin-top: 0;
+}
+
+.end .desk-text {
+  padding-left: max(1.5rem, calc((100% - var(--measure)) / 2));
+  line-height: 1.7;
+}
+
+.end b {
+  font-family: var(--title-font);
+  font-size: 1.125rem;
+}
+
+.end a {
+  font-size: 0.875rem;
+}
+
+.page {
+  padding-block: 2.5rem 4rem;
+}
+
+.page > :first-child {
+  margin-top: 0;
+}
+
+.site-footer {
+  padding-block: 1.75rem;
+  color: var(--muted);
+}
+
+/* 丸い枠はラベルだけに使う。押せるボタンは角を少し丸めた四角 */
+.tags a,
+.badge {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: light-dark(#dfeaf4, #2b435d);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.badge {
+  background: var(--link);
+  color: var(--on-link);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 見た目は小さいまま、指で押せる範囲を上下に広げる */
+.tags a {
+  position: relative;
+}
+
+.tags a::after {
+  position: absolute;
+  inset: -0.5rem -0.25rem;
+  content: "";
+}
+
+.title-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.title-link:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.site-header a:hover {
+  text-decoration: underline;
+}
+
+/* 最新の記事。いちばん濃い水色の面に載せる */
+.page > .latest {
+  margin: 0 0 1.5rem;
+  padding: 1.75rem 2rem;
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.latest p {
+  margin: 0.6rem 0 0.25rem;
+}
+
+.latest .label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.latest .tags {
+  margin-top: 0.9rem;
+}
+
+.latest .tags a {
+  background: var(--paper);
+}
+
+.latest time {
+  margin-left: 0.75rem;
+}
+
+.latest h2 {
+  margin: 0.4rem 0 0;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+}
+
+/* 記事一覧 */
+.posts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.posts > li {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 0 2rem;
+  align-items: baseline;
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.page > .posts:first-child > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.posts time {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.posts h2 {
+  margin: 0;
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+}
+
+.posts .tags {
+  margin-top: 0.5rem;
+  grid-column: 2;
+}
+
+.tag-list {
+  gap: 1.25rem 1.5rem;
+}
+
+.tags.tag-list a {
+  font-size: 1rem;
+}
+
+.tags a:hover {
+  border-color: currentColor;
+  text-decoration: underline;
+}
+
+.tag-list span {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2rem;
+}
+
+@media (max-width: 40rem) {
+  .paper {
+    width: 100%;
+    border-radius: 0;
+  }
+  .heading {
+    padding-top: 2rem;
+  }
+  .desk {
+    --art: 11.5rem;
+  }
+  .page > .latest {
+    padding-inline: 1.25rem;
+  }
+  .posts > li {
+    grid-template-columns: 1fr;
+  }
+  .posts .tags {
+    grid-column: 1;
+  }
+}
+
+/* 記事 */
+.measure {
+  max-width: var(--measure);
+  margin-inline: auto;
+}
+
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.8rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.next-post {
+  padding-block: 2.5rem 1rem;
+}
+
+.next-post p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.next-post h2 {
+  margin: 0.25rem 0 1rem;
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose h2 {
+  margin: 4rem 0 1rem;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.375rem);
+}
+
+.prose h3 {
+  margin: 2.5rem 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.prose h4 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 0 0 1.5rem;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.5rem;
+}
+
+.prose li > ul,
+.prose li > ol {
+  margin-bottom: 0;
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.prose blockquote {
+  margin: 0 0 1.5rem;
+  padding-left: 2rem;
+  color: var(--muted);
+}
+
+.prose hr {
+  margin: 3rem 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.prose code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+.prose :not(pre) > code {
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background: var(--sheet);
+}
+
+/* コードは明るい表示でも暗い面に載せる */
+.prose pre {
+  margin: 0 0 1.75rem;
+  padding: 1.25rem 1.5rem;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--code);
+  color: var(--on-code);
+  line-height: 1.65;
+  overflow-wrap: normal;
+}
+
+.prose .shiki span {
+  color: var(--shiki-code);
+}
+
+.prose .table {
+  margin-bottom: 1.75rem;
+  overflow-x: auto;
+}
+
+.prose table {
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.prose th,
+.prose td {
+  padding: 0.5rem 1.25rem 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}

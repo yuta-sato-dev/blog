@@ -1,0 +1,340 @@
+.admin {
+  padding-block: 1.25rem 7rem;
+}
+
+.admin-bar {
+  padding-block: 0.25rem;
+}
+
+@media (max-width: 40rem) {
+  .admin,
+  .admin-bar .wrap {
+    width: calc(100% - 2rem);
+  }
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 1.25rem;
+}
+
+.admin h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+  border-color: var(--ink);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.primary {
+  border-color: var(--link);
+  background: var(--link);
+  color: var(--on-link);
+}
+
+.danger {
+  color: var(--red);
+}
+
+.rows {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  border-top: 1px solid var(--rule);
+}
+
+/* 確認のときに、まず選んでほしいもの */
+.strong {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.rows a {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-block: 0.8rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.rows a:hover b {
+  text-decoration: underline;
+}
+
+.rows span {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.rows .draft {
+  border-color: currentColor;
+  background: none;
+  color: var(--red);
+}
+
+.editor label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.editor input,
+.editor textarea {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  /* 16px 未満だと iPhone が入力時に拡大してしまう */
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.editor .title {
+  margin-bottom: 0.75rem;
+}
+
+/* タグの欄。ラベルと、書いている途中の文字が同じ枠に並ぶ */
+.tag-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  cursor: text;
+}
+
+.tag-box:focus-within {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+}
+
+.editor .tag-box input {
+  flex: 1 1 6rem;
+  width: auto;
+  min-width: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+
+.tag-labels {
+  display: contents;
+  list-style: none;
+}
+
+.tag-labels .badge {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+.tag-labels button {
+  min-width: 2rem;
+  min-height: 2rem;
+  margin-right: -0.7rem;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+}
+
+.tag-labels button:hover {
+  color: var(--link);
+}
+
+.editor textarea {
+  min-height: 60vh;
+  padding: 1rem;
+  font-family: ui-monospace, "SF Mono", Menlo, "Hiragino Sans", monospace;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.tabs {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.tabs [role="tab"] {
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.tabs [role="tab"][aria-selected="true"] {
+  border-color: var(--link);
+  color: var(--ink);
+}
+
+.tabs .image {
+  margin-left: auto;
+}
+
+.tabs .image-width {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+.tabs .image-width + .image {
+  margin-left: 0;
+}
+
+.tabs .image-width[hidden] + .image {
+  margin-left: auto;
+}
+
+.editor .image-width input {
+  width: 6rem;
+}
+
+.preview {
+  min-height: 60vh;
+  padding: 1.5rem;
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 6px;
+  background: light-dark(#fbe2e8, #43202b);
+}
+
+.notice p {
+  flex: 1 1 100%;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.notice :not(.strong, p) {
+  border-color: var(--ink);
+  background: none;
+}
+
+.notice .danger {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* biome-ignore-start lint/complexity/noImportantStyles: display を指定した要素も隠すため */
+[hidden] {
+  display: none !important;
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: ここまで */
+
+.actions {
+  position: fixed;
+  inset: auto 0 0;
+  padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  align-items: center;
+  max-width: var(--wide);
+  margin-inline: auto;
+}
+
+.actions output {
+  flex: 1 1 8rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.sub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .tabs {
+    flex-wrap: wrap;
+    row-gap: 0.75rem;
+  }
+  .tabs .image-width {
+    order: 1;
+    width: 100%;
+  }
+  .tabs .image-width + .image {
+    margin-left: auto;
+  }
+  .notice a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .notice button {
+    flex: 1;
+    justify-content: center;
+  }
+  .actions output:empty {
+    display: none;
+  }
+}

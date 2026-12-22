@@ -1,9 +1,9 @@
-import { Hono } from 'hono'
+import app from './app'
+import { backup } from './backup'
 
-const app = new Hono()
-
-app.get('/', (c) => {
-  return c.text('Hello Hono!')
-})
-
-export default app
+export default {
+  fetch: app.fetch,
+  async scheduled(controller, env) {
+    await backup(env, new Date(controller.scheduledTime))
+  },
+} satisfies ExportedHandler<Env>
