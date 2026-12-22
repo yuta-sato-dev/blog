@@ -14,7 +14,11 @@
   --red: light-dark(#b3123f, #ff93aa);
   --code: light-dark(#1b2633, #0b1119);
   --on-code: #e9eff5;
-  --wide: 66rem;
+  --on-code-muted: #a9b8c7;
+  --code-rule: #2c3a4a;
+  --mark: light-dark(#a9c4de, #4a6d91);
+  --chip: light-dark(#e1ebf4, #2b3b4e);
+  --wide: 75rem;
   --measure: 46rem;
   --body-font: "Hiragino Sans", "Noto Sans JP", "Yu Gothic Medium", sans-serif;
   --title-font: "Zen Kaku Gothic New", var(--body-font);
@@ -78,7 +82,7 @@ h4 {
 }
 
 .paper .wrap {
-  width: min(100% - 3rem, 57rem);
+  width: min(100% - 3rem, 66rem);
 }
 
 .site-header {
@@ -168,7 +172,7 @@ h4 {
   flex-direction: column;
   justify-content: flex-end;
   height: var(--desk-line);
-  padding: 0 1rem 0.6rem max(1.5rem, calc((100% - 57rem) / 2));
+  padding: 0 1rem 0.6rem max(1.5rem, calc((100% - 66rem) / 2));
 }
 
 .desk h1 {
@@ -315,12 +319,15 @@ h4 {
   gap: 0 2rem;
   align-items: baseline;
   padding-block: 1.5rem;
+}
+
+.posts > li + li,
+.latest + .posts {
   border-top: 1px solid var(--rule);
 }
 
-.page > .posts:first-child > li:first-child {
-  padding-top: 0;
-  border-top: 0;
+.page > .posts:first-child {
+  margin-top: -1.5rem;
 }
 
 .posts time {
@@ -417,29 +424,55 @@ h4 {
   font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
 }
 
+/*
+ * 本文。余白は「見出しの上 > 段落の間 > 見出しの下」の順に広くし、
+ * 見出しが次の文章とひとまとまりに見えるようにする。
+ */
+.prose {
+  font-size: 1.0625rem;
+}
+
 .prose > :first-child {
   margin-top: 0;
 }
 
-.prose h2 {
-  margin: 4rem 0 1rem;
-  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.375rem);
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose .table,
+.prose .code {
+  margin: 0 0 1.75rem;
 }
 
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+/* h2 は、トップの絵と同じように線の上に載せる */
+.prose h2 {
+  margin: 4rem 0 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--mark);
+  font-size: clamp(1.3125rem, 1.15rem + 0.7vw, 1.5rem);
+  line-height: 1.45;
+}
+
+/* h3 は線を引かず、色で見分ける */
 .prose h3 {
-  margin: 2.5rem 0 0.75rem;
-  font-size: 1.125rem;
+  margin: 2.75rem 0 0.75rem;
+  color: var(--link);
+  font-size: 1.1875rem;
 }
 
 .prose h4 {
-  margin: 2rem 0 0.5rem;
-  font-size: 1rem;
+  margin: 2.25rem 0 0.5rem;
+  font-size: 1.0625rem;
 }
 
-.prose p,
-.prose ul,
-.prose ol {
-  margin: 0 0 1.5rem;
+.prose h2 + h3,
+.prose h3 + h4 {
+  margin-top: 0;
 }
 
 .prose ul,
@@ -447,49 +480,115 @@ h4 {
   padding-left: 1.5rem;
 }
 
+.prose :is(ul, ol) > li {
+  margin-bottom: 0.375rem;
+  padding-left: 0.25rem;
+  line-height: 1.8;
+}
+
+.prose li::marker {
+  color: var(--link);
+}
+
 .prose li > ul,
 .prose li > ol {
-  margin-bottom: 0;
+  margin: 0.375rem 0 0;
 }
 
 .prose img {
   display: block;
   max-width: 100%;
   height: auto;
+  margin-block: 0.75rem;
+  border-radius: 8px;
 }
 
 .prose blockquote {
-  margin: 0 0 1.5rem;
-  padding-left: 2rem;
-  color: var(--muted);
+  padding: 1.25rem 1.5rem;
+  border-radius: 8px;
+  background: var(--sheet);
+}
+
+.prose blockquote > :last-child {
+  margin-bottom: 0;
 }
 
 .prose hr {
-  margin: 3rem 0;
+  margin: 3.5rem 0;
   border: 0;
   border-top: 1px solid var(--rule);
 }
 
 .prose code {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.875em;
+  font-size: 0.875rem;
 }
 
 .prose :not(pre) > code {
-  padding: 0.15em 0.35em;
+  padding: 0.15em 0.4em;
   border-radius: 4px;
-  background: var(--sheet);
+  background: var(--chip);
+  font-size: 0.875em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
-/* コードは明るい表示でも暗い面に載せる */
-.prose pre {
-  margin: 0 0 1.75rem;
-  padding: 1.25rem 1.5rem;
-  overflow-x: auto;
+.prose blockquote :not(pre) > code {
+  background: var(--paper);
+}
+
+/* コードは明るい表示でも暗い面に載せる。上の帯に言語名とコピーのボタンを置く */
+.prose .code {
+  position: relative;
+  padding-top: 2.75rem;
   border-radius: 8px;
   background: var(--code);
   color: var(--on-code);
-  line-height: 1.65;
+}
+
+.prose .code::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2.75rem;
+  padding-inline: 1.5rem;
+  border-bottom: 1px solid var(--code-rule);
+  color: var(--on-code-muted);
+  font-size: 0.8125rem;
+  line-height: 2.75rem;
+  content: attr(data-lang);
+}
+
+.prose .copy {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 0 8px 0 0;
+  background: none;
+  color: var(--on-code);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.prose .copy:hover {
+  background: var(--code-rule);
+}
+
+.prose .code :focus-visible {
+  outline-color: #9cc6ee;
+  outline-offset: -3px;
+}
+
+.prose pre {
+  margin: 0;
+  padding: 1.25rem 1.5rem 1.5rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.7;
   overflow-wrap: normal;
 }
 
@@ -498,7 +597,6 @@ h4 {
 }
 
 .prose .table {
-  margin-bottom: 1.75rem;
   overflow-x: auto;
 }
 
@@ -511,8 +609,26 @@ h4 {
 
 .prose th,
 .prose td {
-  padding: 0.5rem 1.25rem 0.5rem 0;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
+}
+
+.prose th {
+  background: var(--sheet);
+}
+
+@media (max-width: 40rem) {
+  .prose {
+    font-size: 1rem;
+  }
+  .prose h2 {
+    margin-top: 3.25rem;
+  }
+  .prose .code::before,
+  .prose .copy,
+  .prose pre {
+    padding-inline: 1.125rem;
+  }
 }

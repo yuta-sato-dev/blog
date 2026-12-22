@@ -1,3 +1,4 @@
+import { addCopyButtons } from './copy'
 import { shrink } from './image'
 import { imageWidth } from './image-width'
 import { tagInput } from './tags'
@@ -310,6 +311,7 @@ async function select(index: number) {
     if (!res.ok) throw new Error(String(res.status))
     // サーバーは Markdown 中の HTML をエスケープして返す
     panel.innerHTML = (await res.text()) || '本文はまだありません。'
+    addCopyButtons(panel)
   } catch {
     panel.textContent =
       'プレビューを表示できませんでした。電波とログインの状態を確認してください。'

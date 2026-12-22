@@ -14,6 +14,7 @@ export default defineConfig({
         rolldownOptions: {
           input: {
             editor: 'src/client/editor.ts',
+            post: 'src/client/post.ts',
             fonts: 'src/client/fonts.css',
           },
           // HTML から決まった名前で読み込む。フォントは変わらないので長くキャッシュする（public/_headers）

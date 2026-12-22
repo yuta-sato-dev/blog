@@ -102,6 +102,18 @@ md.renderer.rules.table_open = () =>
   '<div class="table" tabindex="0" role="region" aria-label="表"><table>'
 md.renderer.rules.table_close = () => '</table></div>'
 
+/** コピーのボタンを置けるように、コードを枠で包む */
+const codeBox = (html: string, lang = '') =>
+  `<div class="code"${lang && ` data-lang="${md.utils.escapeHtml(lang)}"`}>${html}</div>`
+
+const { fence, code_block } = md.renderer.rules
+md.renderer.rules.fence = (tokens, i, ...rest) =>
+  codeBox(
+    fence?.(tokens, i, ...rest) ?? '',
+    tokens[i].info.trim().split(/\s+/)[0],
+  )
+md.renderer.rules.code_block = (...args) => codeBox(code_block?.(...args) ?? '')
+
 /** 「![説明|300](URL)」の 300（px）を読み取り、説明からは取り除く */
 const imageWidth = (token: Token) => {
   const last = token.children?.at(-1)

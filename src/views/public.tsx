@@ -1,7 +1,6 @@
-import { raw } from 'hono/html'
 import type { Post, PublishedPost, PublishedSummary } from '../posts'
 import { jstDate, jstLabel, postPath, SITE, tagPath } from '../site'
-import { Desk, Layout } from './layout'
+import { Desk, Layout, Prose } from './layout'
 
 const Tags = ({ tags }: { tags: string[] }) =>
   tags.length > 0 ? (
@@ -169,7 +168,7 @@ export const PostPage = ({
       )
     }
   >
-    <article class="measure prose">{raw(html)}</article>
+    <Prose html={html} />
   </Layout>
 )
 

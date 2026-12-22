@@ -297,6 +297,18 @@ describe('Markdown', () => {
     expect(html).toMatch(/&(lt|#x3C);b/)
     expect(html).toContain('width="1600" height="900"')
   })
+
+  it('コードがある記事だけ、コピーのための JavaScript を読み込む', async () => {
+    await create({
+      body: '```ts\nconst a = 1\n```\n\n```"><b>\nx\n```\n\n    字下げ',
+    })
+    const html = await (await request('/posts/first')).text()
+    expect(html.match(/<div class="code"/g)).toHaveLength(3)
+    expect(html).toContain('<div class="code" data-lang="ts"><pre')
+    expect(html).toContain('data-lang="&quot;&gt;&lt;b&gt;"')
+    expect(html).toMatch(/<script type="module" src="[^"]*post\./)
+    expect(await (await request('/')).text()).not.toContain('type="module"')
+  })
 })
 
 describe('画像の幅', () => {

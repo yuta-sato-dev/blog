@@ -25,6 +25,20 @@ const fontStyles = import.meta.env.DEV
   ? '/src/client/fonts.css'
   : '/assets/fonts.css'
 
+const postScript = import.meta.env.DEV
+  ? '/src/client/post.ts'
+  : '/assets/post.js'
+
+/** 記事の本文。コードがあるときだけ、コピーのための JavaScript を読み込む */
+export const Prose = ({ html }: { html: string }) => (
+  <>
+    <article class="measure prose">{raw(html)}</article>
+    {html.includes('<div class="code"') && (
+      <script type="module" src={postScript} />
+    )}
+  </>
+)
+
 /** 本文より後ろに置き、フォントを待たずに文字を表示する */
 const Fonts = () => <link rel="stylesheet" href={fontStyles} />
 

@@ -1,8 +1,7 @@
-import { raw } from 'hono/html'
 import styles from '../admin.css?inline'
 import type { Post, PostSummary } from '../posts'
 import { jstLabel, postPath, SITE } from '../site'
-import { AdminLayout, Heading } from './layout'
+import { AdminLayout, Heading, Prose } from './layout'
 import { ArticleHeading } from './public'
 
 // 開発中は Vite が TypeScript のまま配信し、ビルド後は決まった名前のファイルになる
@@ -192,7 +191,7 @@ export const PreviewPage = ({ post, html }: { post: Post; html: string }) => (
         <ArticleHeading post={post} />
       </Heading>
       <div class="wrap page">
-        <article class="measure prose">{raw(html)}</article>
+        <Prose html={html} />
       </div>
     </main>
   </AdminLayout>
