@@ -18,10 +18,14 @@ export default defineConfig(({ mode }) => ({
         id: mode === 'production' ? undefined : LOCAL_DB_ID,
       }),
       BUCKET: bindings.r2({ name: 'blog' }),
-      // Cloudflare Access のチームドメイン（例: https://example.cloudflareaccess.com）と AUD。
+      // Cloudflare Access のチームドメインと AUD。どちらも秘密ではない。
       // 空のままだと本番の /admin は誰も開けない。
-      ACCESS_TEAM_DOMAIN: bindings.text<string>(''),
-      ACCESS_AUD: bindings.text<string>(''),
+      ACCESS_TEAM_DOMAIN: bindings.text<string>(
+        'https://weathered-lab-9602.cloudflareaccess.com',
+      ),
+      ACCESS_AUD: bindings.text<string>(
+        '9b57056496ad06b0eed0407b68e9090319b02ab0f646fc93f36758a18dfb8982',
+      ),
     },
   },
 }))

@@ -21,7 +21,7 @@ flowchart TB
     end
 
     subgraph cf["Cloudflare（yuta-sato-dev.com）"]
-        access["Cloudflare Access<br/>自分の Google アカウントだけ許可"]
+        access["Cloudflare Access<br/>自分の Cloudflare アカウントだけ許可"]
         cache["Workers Cache<br/>Cache-Tag ごとに削除<br/>デプロイごとに新しいキャッシュ"]
 
         subgraph worker["Worker：Hono + JSX"]
@@ -79,13 +79,13 @@ flowchart TB
 
 ### 認証とセキュリティ
 
-| 項目       | 決定                                                                                                        |
-| ---------- | ----------------------------------------------------------------------------------------------------------- |
-| ログイン   | Cloudflare Access で `/admin` と管理用 API を保護する。許可するのは自分のアカウントだけ                     |
-| 多重防御   | Worker 自身も `Cf-Access-Jwt-Assertion` を検証する（iss、aud、exp、nbf。鍵は certs エンドポイントから取得） |
-| 余計な入口 | `cloudflare.config.ts` の `worker` で `workersDev: false`、`previewUrls: false` にする                      |
-| 手元の開発 | ローカルではログインを省略できる。本番では省略できない作りにする                                            |
-| Basic 認証 | 使わない                                                                                                    |
+| 項目       | 決定                                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ログイン   | Cloudflare Access で `/admin` と管理用 API を保護する。許可するのは自分の Cloudflare アカウントだけで、ログインは 1 週間続く |
+| 多重防御   | Worker 自身も `Cf-Access-Jwt-Assertion` を検証する（iss、aud、exp、nbf。鍵は certs エンドポイントから取得）                  |
+| 余計な入口 | `cloudflare.config.ts` の `worker` で `workersDev: false`、`previewUrls: false` にする                                       |
+| 手元の開発 | ローカルではログインを省略できる。本番では省略できない作りにする                                                             |
+| Basic 認証 | 使わない                                                                                                                     |
 
 ### URL と配信
 
