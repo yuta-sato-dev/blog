@@ -1,8 +1,11 @@
 import { addCopyButtons } from './copy'
 import { shrink } from './image'
 import { imageWidth } from './image-width'
+import { localKey } from './local'
+import { removePost, STALE } from './remove'
 import { loadMarkdown, refreshStale, render } from './render'
 import { tagInput } from './tags'
+import { composed, continueLists, replace } from './typing'
 
 const $ = <T extends HTMLElement>(selector: string) => {
   const element = document.querySelector<T>(selector)
@@ -39,11 +42,14 @@ let slug: string | null = form.dataset.slug ?? null
 
 function refresh() {
   const live = status === 'published'
-  $('#status').textContent = id ? (live ? '公開中' : '下書き') : '新しい記事'
+  const label = $('#status')
+  label.textContent = id ? (live ? '公開中' : '下書き') : '新しい記事'
+  label.classList.toggle('draft', !live)
   saveDraft.hidden = live
   publish.textContent = live ? '更新' : '公開'
   unpublish.hidden = !live
   remove.hidden = !id
+  showUnsaved()
   view.hidden = !id
   view.textContent = live ? '公開ページを見る' : '仕上がりを見る'
   view.href = live ? `/posts/${slug}` : `/admin/preview/${id}`
@@ -99,8 +105,6 @@ function ask(
 // ---- 書きかけの自動保存（この端末のブラウザ内） ----
 
 type Local = Content & { base: string | undefined }
-const localKey = () => `blog:editor:${id ?? 'new'}`
-
 const content = (): Content => ({
   title: title.value,
   tags: tags.get(),
@@ -121,11 +125,10 @@ function storeLocal() {
   timer = undefined
   if (paused) return
   try {
-    if (same(content(), saved)) localStorage.removeItem(localKey())
+    if (same(content(), saved)) localStorage.removeItem(localKey(id))
     else {
       const local: Local = { ...content(), base: updatedAt }
-      localStorage.setItem(localKey(), JSON.stringify(local))
-      message.value = 'この端末に自動保存しました'
+      localStorage.setItem(localKey(id), JSON.stringify(local))
     }
   } catch {
     message.value =
@@ -133,7 +136,13 @@ function storeLocal() {
   }
 }
 
+/** 保存していない変更があるかを、いつも見えるところに出す */
+function showUnsaved() {
+  $('#unsaved').hidden = same(content(), saved)
+}
+
 form.addEventListener('input', () => {
+  showUnsaved()
   timer ??= setTimeout(storeLocal, 3000)
 })
 // スマホではタブがいきなり閉じられるので、隠れた時点で保存する
@@ -144,7 +153,7 @@ addEventListener('pagehide', storeLocal)
 
 function readLocal(): Local | null {
   try {
-    const local = JSON.parse(localStorage.getItem(localKey()) ?? 'null')
+    const local = JSON.parse(localStorage.getItem(localKey(id)) ?? 'null')
     // 以前はカンマ区切りの文字で保存していた
     if (typeof local?.tags === 'string')
       local.tags = local.tags
@@ -178,7 +187,9 @@ async function offerRestore() {
     body.value = local.body
     // 元にした版を引き継ぐ。別の端末で更新されていれば、保存するときに警告が出る。
     updatedAt = local.base
+    preview()
   }
+  showUnsaved()
   storeLocal()
 }
 
@@ -202,8 +213,6 @@ const doneText = (before: Status, after: Status) =>
       ? '下書きに戻しました'
       : '下書きを保存しました'
 
-const STALE = '。ただし公開ページの切り替えに失敗し、反映に 1 日ほどかかります'
-
 async function save(next: Status, force?: string): Promise<void> {
   if (!title.value.trim()) {
     message.value = 'タイトルを入力してください'
@@ -226,7 +235,7 @@ async function save(next: Status, force?: string): Promise<void> {
   const result = await res.json().catch(() => ({}))
 
   if (res.ok) {
-    const oldKey = localKey()
+    const oldKey = localKey(id)
     const before = status
     id = String(result.id)
     status = result.status
@@ -265,20 +274,20 @@ publish.onclick = () =>
     save('published'),
   )
 unpublish.onclick = () => busy('下書きに戻しています…', () => save('draft'))
-remove.onclick = () => {
-  if (!confirm('この記事を削除しますか？ 元には戻せません。')) return
-  busy('削除しています…', async () => {
-    const res = await send(`/admin/api/posts/${id}`, 'DELETE')
-    if (!res.ok && res.status !== 404) {
-      message.value = `削除できませんでした（${res.status}）`
-      return
-    }
-    const result = await res.json().catch(() => ({}))
-    if (result.purged === false) alert(`削除しました${STALE}`)
-    paused = true
-    localStorage.removeItem(localKey())
-    location.href = '/admin'
-  })
+remove.onclick = async () => {
+  if (!id) return
+  for (const b of buttons) b.disabled = true
+  const done = await removePost(
+    { id, title: title.value, live: status === 'published' },
+    (text) => {
+      message.value = text
+    },
+  )
+  for (const b of buttons) b.disabled = false
+  if (!done) return
+  // 消した記事の書きかけを、画面を離れるときに残し直さない
+  paused = true
+  location.href = '/admin'
 }
 form.addEventListener('submit', (e) => e.preventDefault())
 addEventListener('keydown', (e) => {
@@ -294,25 +303,59 @@ addEventListener('keydown', (e) => {
 const tabs = [$<HTMLButtonElement>('#tab-write'), $('#tab-preview')]
 const panels = [$('#panel-write'), $('#panel-preview')]
 
-async function select(index: number) {
+// 広い画面では、書く欄と仕上がりを横に並べる
+const wide = matchMedia('(min-width: 64rem)')
+let selected = 0
+let shown: string | undefined
+let previewTimer: ReturnType<typeof setTimeout> | undefined
+
+function layout() {
   tabs.forEach((tab, i) => {
-    tab.setAttribute('aria-selected', String(i === index))
-    tab.tabIndex = i === index ? 0 : -1
-    panels[i].hidden = i !== index
+    tab.setAttribute('aria-selected', String(i === selected))
+    tab.tabIndex = i === selected ? 0 : -1
+    panels[i].hidden = !wide.matches && i !== selected
   })
-  if (index === 0) return
+  preview()
+}
+
+function select(index: number) {
+  selected = index
+  layout()
+}
+
+async function preview() {
   const panel = panels[1]
-  panel.textContent = '変換しています…'
+  if (panel.hidden || shown === body.value) return
+  if (shown === undefined) panel.textContent = '変換しています…'
   try {
     const { renderMarkdown } = await loadMarkdown()
+    const source = body.value
     // Markdown の中の HTML はエスケープされる
-    panel.innerHTML = renderMarkdown(body.value) || '本文はまだありません。'
+    panel.innerHTML =
+      renderMarkdown(source) || '<p class="empty">本文はまだありません。</p>'
     addCopyButtons(panel)
+    shown = source
   } catch {
+    shown = undefined
     panel.textContent =
       'プレビューを表示できませんでした。電波の状態を確認してから、もう一度開いてください。'
   }
 }
+
+body.addEventListener('input', () => {
+  clearTimeout(previewTimer)
+  previewTimer = setTimeout(preview, 250)
+})
+// 横に並べたときは、書いているあたりの仕上がりが見えるように合わせて動かす
+body.addEventListener('scroll', () => {
+  if (!wide.matches) return
+  const room = body.scrollHeight - body.clientHeight
+  const panel = panels[1]
+  if (room > 0)
+    panel.scrollTop =
+      (body.scrollTop / room) * (panel.scrollHeight - panel.clientHeight)
+})
+wide.addEventListener('change', layout)
 tabs.forEach((tab, i) => {
   tab.onclick = () => select(i)
   tab.onkeydown = (e) => {
@@ -324,18 +367,36 @@ tabs.forEach((tab, i) => {
 
 // ---- 画像 ----
 
-function insert(text: string) {
-  body.setRangeText(text, body.selectionStart, body.selectionEnd, 'end')
-  body.dispatchEvent(new Event('input', { bubbles: true }))
-}
+// 送信を待つ間も書き続けられるように、画像を入れる場所を覚えておく
+const spots = new Set<{ at: number }>()
+let before = body.value
+body.addEventListener('input', () => {
+  const now = body.value
+  if (spots.size > 0) {
+    let same = 0
+    while (same < before.length && before[same] === now[same]) same++
+    for (const spot of spots)
+      if (same < spot.at)
+        spot.at = Math.max(same, spot.at + now.length - before.length)
+  }
+  before = now
+})
 
-let uploads = 0
+// まだ本文に触れていなければ、画像は終わりに足す
+let touched = false
+body.addEventListener('focus', () => {
+  touched = true
+})
+
 async function addImages(files: Iterable<File>) {
-  for (const file of files) {
-    if (!file.type.startsWith('image/')) continue
-    const mark = `![画像を送信中 ${++uploads}]()`
-    insert(`${mark}\n`)
-    let replacement = ''
+  const images = [...files].filter((file) => file.type.startsWith('image/'))
+  if (images.length === 0) return
+  before = body.value
+  const spot = { at: touched ? body.selectionEnd : before.length }
+  spots.add(spot)
+  message.value = '画像を送信しています…'
+  const failed: string[] = []
+  for (const file of images) {
     try {
       const { blob, width, height } = await shrink(file)
       const res = await fetch(`/admin/api/images?w=${width}&h=${height}`, {
@@ -346,21 +407,28 @@ async function addImages(files: Iterable<File>) {
       })
       if (!res.ok) throw new Error(String(res.status))
       const { url } = await res.json()
-      replacement = `![](${url})`
-      message.value = '画像を追加しました'
+      await composed()
+      const { at } = spot
+      const text = `![](${url})\n`
+      replace(body, at, at, text)
+      // 同じ場所で待っている画像は、この画像の後ろに入れる
+      for (const s of spots) if (s.at === at) s.at += text.length
     } catch (e) {
       console.error(e)
-      message.value = `画像「${file.name}」を追加できませんでした`
+      failed.push(`「${file.name}」`)
     }
-    const at = body.value.indexOf(mark)
-    if (at < 0) continue
-    body.setRangeText(replacement, at, at + mark.length, 'preserve')
-    body.dispatchEvent(new Event('input', { bubbles: true }))
   }
+  spots.delete(spot)
+  message.value = failed.length
+    ? `画像${failed.join('')}を追加できませんでした`
+    : '画像を追加しました'
 }
 
+continueLists(body)
 imageWidth(body, $('#image-width'), $('#image-width input'))
 
+// 本文からカーソルを外さない
+pickImage.addEventListener('mousedown', (e) => e.preventDefault())
 pickImage.onclick = () => fileInput.click()
 fileInput.onchange = async () => {
   await addImages([...(fileInput.files ?? [])])
@@ -383,6 +451,7 @@ body.addEventListener('drop', (e) => {
 })
 
 refresh()
+layout()
 offerRestore()
 // 先に読み込んでおき、電波が切れてもプレビューを出せるようにする
 loadMarkdown().catch(() => {})

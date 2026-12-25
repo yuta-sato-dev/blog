@@ -19,7 +19,7 @@ export const AdminList = ({ posts }: { posts: PostSummary[] }) => (
     <main class="wrap admin">
       <div class="admin-header">
         <h1>記事の管理</h1>
-        <a class="button primary" href="/admin/new">
+        <a class="button primary" id="new-post" href="/admin/new">
           記事を書く
         </a>
       </div>
@@ -28,19 +28,42 @@ export const AdminList = ({ posts }: { posts: PostSummary[] }) => (
       ) : (
         <ul class="rows">
           {posts.map((post) => (
-            <li>
-              <a href={`/admin/posts/${post.id}`}>
-                <b>{post.title}</b>
+            <li
+              data-id={post.id}
+              data-title={post.title}
+              data-status={post.status}
+            >
+              <a class="row-title" href={`/admin/posts/${post.id}`}>
+                {post.title}
+              </a>
+              <div class="row-meta">
                 {post.status === 'draft' ? (
                   <span class="badge draft">下書き</span>
                 ) : (
                   <span>{jstLabel(post.published_at ?? '')}</span>
                 )}
-              </a>
+                <span class="unsaved" hidden>
+                  書きかけあり
+                </span>
+              </div>
+              <div class="row-actions">
+                <a class="button" href={`/admin/posts/${post.id}`}>
+                  編集<span class="sr-only">：{post.title}</span>
+                </a>
+                {post.status === 'published' && post.slug && (
+                  <a class="button" href={postPath(post.slug)}>
+                    見る<span class="sr-only">：{post.title}</span>
+                  </a>
+                )}
+                <button type="button" class="danger">
+                  削除<span class="sr-only">：{post.title}</span>
+                </button>
+              </div>
             </li>
           ))}
         </ul>
       )}
+      <output id="message" />
     </main>
     <script type="module" src={script('list')} />
   </AdminLayout>
@@ -50,8 +73,34 @@ export const Editor = ({ post }: { post: Post | null }) => (
   <AdminLayout title={post ? '記事の編集' : '新しい記事'} styles={styles}>
     <header class="site-header admin-bar">
       <div class="wrap">
-        <a href="/admin">記事の管理</a>
-        <span id="status" />
+        <a class="button back" href="/admin">
+          <span aria-hidden="true">←</span> 記事の一覧
+        </a>
+        <span class="badge" id="status" />
+        <div class="sub-actions">
+          <a
+            class="button"
+            id="view"
+            href={
+              post?.status === 'published' && post.slug
+                ? postPath(post.slug)
+                : `/admin/preview/${post?.id}`
+            }
+            target="_blank"
+            rel="noopener"
+            hidden={!post}
+          >
+            {post?.status === 'published'
+              ? '公開ページを見る'
+              : '仕上がりを見る'}
+          </a>
+          <button type="button" id="unpublish" hidden>
+            下書きに戻す
+          </button>
+          <button type="button" class="danger" id="delete" hidden>
+            削除
+          </button>
+        </div>
       </div>
     </header>
     <form
@@ -73,22 +122,26 @@ export const Editor = ({ post }: { post: Post | null }) => (
         <button type="button" class="danger" data-choice="discard" />
       </div>
 
-      <label class="title">
-        タイトル
-        <input name="title" value={post?.title} maxlength={200} required />
-      </label>
-      <label for="tag-text">タグ（スペースで区切る）</label>
-      <div class="tag-box" id="tags">
-        <input
-          id="tag-text"
-          autocapitalize="none"
-          spellcheck={false}
-          enterkeyhint="done"
-        />
+      <div class="fields">
+        <label class="title">
+          タイトル
+          <input name="title" value={post?.title} maxlength={200} required />
+        </label>
+        <div>
+          <label for="tag-text">タグ（スペースで区切る）</label>
+          <div class="tag-box" id="tags">
+            <input
+              id="tag-text"
+              autocapitalize="none"
+              spellcheck={false}
+              enterkeyhint="done"
+            />
+          </div>
+        </div>
       </div>
 
       <div class="tabs">
-        <div role="tablist" aria-label="本文の表示" style="display:contents">
+        <div role="tablist" aria-label="本文の表示">
           <button
             type="button"
             role="tab"
@@ -109,6 +162,17 @@ export const Editor = ({ post }: { post: Post | null }) => (
             プレビュー
           </button>
         </div>
+        <button
+          type="button"
+          class="attach"
+          id="pick-image"
+          aria-label="画像を添付"
+          title="画像を添付"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.1a2 2 0 0 1-2.8-2.8l8.5-8.5" />
+          </svg>
+        </button>
         <label class="image-width" id="image-width" hidden>
           画像の幅
           <input
@@ -121,51 +185,32 @@ export const Editor = ({ post }: { post: Post | null }) => (
           />
           px
         </label>
-        <button type="button" class="image" id="pick-image">
-          画像を追加
-        </button>
         <input type="file" id="image" accept="image/*" multiple hidden />
       </div>
-      <div role="tabpanel" id="panel-write" aria-labelledby="tab-write">
-        <textarea name="body" aria-label="本文（Markdown）">
-          {post?.body}
-        </textarea>
-      </div>
-      <div
-        role="tabpanel"
-        id="panel-preview"
-        aria-labelledby="tab-preview"
-        class="preview prose"
-        tabindex={0}
-        hidden
-      />
-
-      <div class="sub-actions">
-        <a
-          class="button"
-          id="view"
-          href={
-            post?.status === 'published' && post.slug
-              ? postPath(post.slug)
-              : `/admin/preview/${post?.id}`
-          }
-          target="_blank"
-          rel="noopener"
-          hidden={!post}
-        >
-          {post?.status === 'published' ? '公開ページを見る' : '仕上がりを見る'}
-        </a>
-        <button type="button" id="unpublish" hidden>
-          下書きに戻す
-        </button>
-        <button type="button" class="danger" id="delete" hidden>
-          削除
-        </button>
+      <div class="panes">
+        <div role="tabpanel" id="panel-write" aria-labelledby="tab-write">
+          <textarea name="body" aria-label="本文（Markdown）">
+            {post?.body}
+          </textarea>
+        </div>
+        <div
+          role="tabpanel"
+          id="panel-preview"
+          aria-labelledby="tab-preview"
+          class="preview prose"
+          tabindex={0}
+          hidden
+        />
       </div>
 
       <div class="actions">
         <div>
-          <output id="message" />
+          <p>
+            <span class="unsaved" id="unsaved" hidden>
+              保存していない変更があります
+            </span>
+            <output id="message" />
+          </p>
           <button type="button" id="save-draft" hidden>
             下書きを保存
           </button>

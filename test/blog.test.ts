@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { newLine } from '../src/client/markup'
 import { wrap } from '../src/client/wrap'
 import {
   admin,
@@ -437,5 +438,29 @@ describe('画像', () => {
     const lines = wrap('記事を書いた。とても長い題名です', 6, (s) => s.length)
     expect(lines.join('')).toBe('記事を書いた。とても長い題名です')
     for (const line of lines) expect(line).not.toMatch(/^[、。]/)
+  })
+})
+
+describe('本文の入力の補助', () => {
+  // | がカーソル
+  const enter = (marked: string) => {
+    const at = marked.indexOf('|')
+    const text = marked.replace('|', '')
+    const edit = newLine(text, at)
+    if (!edit) return null
+    const next = text.slice(0, edit.from) + edit.text + text.slice(edit.to)
+    return `${next.slice(0, edit.select[0])}|${next.slice(edit.select[0])}`
+  }
+
+  it('箇条書きの続きを書き、空の項目では終わる', () => {
+    expect(enter('- あ|')).toBe('- あ\n- |')
+    expect(enter('- あ|い')).toBe('- あ\n- |い')
+    expect(enter('  9. あ|')).toBe('  9. あ\n  10. |')
+    expect(enter('- [x] あ|')).toBe('- [x] あ\n- [ ] |')
+    expect(enter('> あ|')).toBe('> あ\n> |')
+    expect(enter('- あ\n- |')).toBe('- あ\n\n|')
+    expect(enter('- |あ')).toBeNull()
+    expect(enter('ふつうの行|')).toBeNull()
+    expect(enter('```\n- あ|\n```')).toBeNull()
   })
 })

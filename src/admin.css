@@ -3,7 +3,7 @@
 }
 
 .admin-bar {
-  padding-block: 0.25rem;
+  padding-block: 0.6rem 0.25rem;
 }
 
 @media (max-width: 40rem) {
@@ -69,7 +69,59 @@ button:disabled {
 }
 
 .rows li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding-block: 0.75rem;
   border-top: 1px solid var(--rule);
+}
+
+.row-title {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.6;
+  text-decoration: none;
+}
+
+.row-title:hover {
+  text-decoration: underline;
+}
+
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 48rem) {
+  .rows li {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* この端末にだけある内容。保存し忘れに気づけるようにする */
+.unsaved {
+  color: var(--red);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* 確認のときに、まず選んでほしいもの */
@@ -79,27 +131,7 @@ button:disabled {
   color: var(--ground);
 }
 
-.rows a {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding-block: 0.8rem;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.rows a:hover b {
-  text-decoration: underline;
-}
-
-.rows span {
-  flex: none;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.rows .draft {
+.badge.draft {
   border-color: currentColor;
   background: none;
   color: var(--red);
@@ -126,8 +158,24 @@ button:disabled {
   line-height: 1.6;
 }
 
-.editor .title {
-  margin-bottom: 0.75rem;
+.fields {
+  display: grid;
+  gap: 0.75rem 1.5rem;
+}
+
+.attach {
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.attach svg {
+  width: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* タグの欄。ラベルと、書いている途中の文字が同じ枠に並ぶ */
@@ -150,7 +198,7 @@ button:disabled {
 }
 
 .editor .tag-box input {
-  flex: 1 1 6rem;
+  flex: 1 1 4rem;
   width: auto;
   min-width: 0;
   padding: 0.2rem 0;
@@ -191,6 +239,8 @@ button:disabled {
 
 .editor textarea {
   min-height: 60vh;
+  /* 本文の長さに合わせて伸ばし、欄の中と画面の 2 重のスクロールをなくす */
+  field-sizing: content;
   padding: 1rem;
   font-family: ui-monospace, "SF Mono", Menlo, "Hiragino Sans", monospace;
   line-height: 1.8;
@@ -199,9 +249,17 @@ button:disabled {
 
 .tabs {
   display: flex;
-  gap: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
   align-items: center;
-  margin: 1.25rem 0 0.75rem;
+  margin-top: 0.75rem;
+  padding-block: 0.5rem;
+  background: var(--ground);
+}
+
+.tabs [role="tablist"] {
+  display: flex;
+  gap: 1.5rem;
 }
 
 .tabs [role="tab"] {
@@ -218,23 +276,10 @@ button:disabled {
   color: var(--ink);
 }
 
-.tabs .image {
-  margin-left: auto;
-}
-
 .tabs .image-width {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  margin-left: auto;
-}
-
-.tabs .image-width + .image {
-  margin-left: 0;
-}
-
-.tabs .image-width[hidden] + .image {
-  margin-left: auto;
 }
 
 .editor .image-width input {
@@ -246,6 +291,10 @@ button:disabled {
   padding: 1.5rem;
   border-radius: 6px;
   background: var(--paper);
+}
+
+.preview .empty {
+  color: var(--muted);
 }
 
 .notice {
@@ -300,31 +349,103 @@ button:disabled {
   margin-inline: auto;
 }
 
-.actions output {
+.actions p {
+  display: flex;
   flex: 1 1 8rem;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.actions output,
+.admin > output {
   color: var(--muted);
   font-size: 0.875rem;
-  line-height: 1.4;
+}
+
+.admin-bar .wrap {
+  gap: 0.5rem 0.75rem;
+}
+
+.admin-bar .button {
+  color: var(--ink);
+}
+
+.admin-bar .button:hover {
+  text-decoration: none;
+}
+
+.back {
+  gap: 0.4rem;
 }
 
 .sub-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin-left: auto;
+}
+
+/* 広い画面では、書く欄と仕上がりを並べ、画面の高さにぴったり収める */
+@media (min-width: 64rem) {
+  body:has(.editor) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 34rem;
+    padding-block: 0.5rem 4.75rem;
+  }
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tabs [role="tablist"] {
+    display: none;
+  }
+  .panes {
+    display: grid;
+    flex: 1;
+    grid-template: minmax(0, 1fr) / 1fr 1fr;
+    gap: 1.5rem;
+    min-height: 20rem;
+  }
+  .panes > * {
+    min-width: 0;
+    min-height: 0;
+  }
+  .editor textarea {
+    height: 100%;
+    min-height: 0;
+    field-sizing: fixed;
+    resize: none;
+  }
+  .preview {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 63.99rem) {
+  /* 長い本文の途中でも、切り替えと画像の添付に手が届くようにする */
+  .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
 }
 
 @media (max-width: 40rem) {
-  .tabs {
-    flex-wrap: wrap;
-    row-gap: 0.75rem;
-  }
-  .tabs .image-width {
-    order: 1;
+  .sub-actions {
     width: 100%;
   }
-  .tabs .image-width + .image {
-    margin-left: auto;
+  .sub-actions > * {
+    padding-inline: 0.8rem;
+    font-size: 0.875rem;
   }
   .notice a {
     flex: 1 1 100%;
@@ -334,7 +455,7 @@ button:disabled {
     flex: 1;
     justify-content: center;
   }
-  .actions output:empty {
+  .actions p:not(:has(.unsaved:not([hidden]), output:not(:empty))) {
     display: none;
   }
 }
