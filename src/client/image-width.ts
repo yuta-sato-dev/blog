@@ -1,3 +1,5 @@
+import { replace } from './typing'
+
 const IMAGE = /!\[([^\]\n]*)\]\([^)\n]+\)/g
 const WIDTH = /\|\s*(\d*)\s*$/
 
@@ -31,18 +33,19 @@ export function imageWidth(
       input.value = WIDTH.exec(image[1])?.[1] ?? ''
   }
 
-  input.addEventListener('input', () => {
+  input.addEventListener('input', (e) => {
+    // 取り消しは本文にも別に効くので、ここで書き戻すと取り消せなくなる
+    if (e instanceof InputEvent && e.inputType.startsWith('history')) return
     const image = current()
     if (!image || !input.validity.valid) return
     const start = image.index + '!['.length
     const alt = image[1].replace(WIDTH, '')
-    body.setRangeText(
-      input.value ? `${alt}|${Number(input.value)}` : alt,
+    replace(
+      body,
       start,
       start + image[1].length,
-      'preserve',
+      input.value ? `${alt}|${Number(input.value)}` : alt,
     )
-    body.dispatchEvent(new Event('input', { bubbles: true }))
   })
   input.addEventListener('blur', refresh)
   body.addEventListener('input', refresh)
