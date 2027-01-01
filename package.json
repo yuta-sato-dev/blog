@@ -13,22 +13,22 @@
     "migrate:production": "node scripts/migrate.ts"
   },
   "dependencies": {
-    "hono": "^5.0.0",
-    "markdown-it": "^15.2.0",
-    "shiki": "^4.8.2",
+    "hono": "^5.0.6",
+    "markdown-it": "^15.2.2",
+    "shiki": "^4.8.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
-    "@cloudflare/vite-plugin": "^2.0.0-rc.10",
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@cloudflare/vitest-plugin": "^1.13.2",
-    "@fontsource/zen-kaku-gothic-new": "^5.3.2",
+    "@fontsource/zen-kaku-gothic-new": "^6.0.0",
     "@hono/cli": "^1.0.0",
     "@types/markdown-it": "^14.2.0",
-    "cf": "^1.0.0-rc.9",
+    "cf": "^1.4.0",
     "happy-dom": "^21.0.4",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
